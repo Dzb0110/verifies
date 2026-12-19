@@ -1,6 +1,6 @@
 # VeriFuse: explainable multimodal misinformation & deepfake detection
 
-**Team:** [Team Name] · **Hackathon:** DOOMSNIGHT ML Sprint 2026 (GDG On Campus NSEC), Problem 04 "Multimodal Misinformation & Deepfake Detection System"
+**Built for:** DOOMSNIGHT ML Sprint 2026 (GDG On Campus NSEC), Problem 04 "Multimodal Misinformation & Deepfake Detection System"
 
 VeriFuse takes an image, video or audio clip, plus the caption it was shared with. It returns one of four verdicts: **AUTHENTIC**, **MANIPULATED** (the media itself was edited or synthesised), **MISINFORMATION** (the media may be real, but the claim or context is misleading) or **INCONCLUSIVE**. Each verdict comes with a confidence score and a plain-language list of the signals behind it.
 
@@ -110,7 +110,6 @@ If no trained model exists, transparent prior weights from `config/default.yaml`
 | Synthetic / cloned speech | ASVspoof 2019 LA (+ 2021 DF for robustness) | Public, registration |
 | Out-of-context image–caption | NewsCLIPpings | Public (built on VisualNews) |
 | Text claims | LIAR, FEVER (for NLI evidence pairs) | Public |
-| [Your own collected set] | [describe source, licence, size] | [ ] |
 
 Convert any of these to a manifest with `scripts/build_manifest.py` (folder per label, optional `captions.csv`). The split is **grouped by source ID** (prefix before `__`), so frames or clips from one source video never appear in both train and test.
 
@@ -120,7 +119,7 @@ Convert any of these to a manifest with `scripts/build_manifest.py` (folder per 
 - **Video:** 16 uniformly sampled frames (max 120 s), Haar frontal-face detection (largest face, 25 % margin), with per-frame forensics on the face crops. Dense consecutive frames (2–4 s) feed the flicker and lip-sync checks. Global motion is removed with phase correlation before frame differencing.
 - **Audio:** ffmpeg → mono, 32 kHz for the heuristics (to see vocoder cut-offs above 8 kHz) and 16 kHz for wav2vec 2.0, capped at 30 s.
 - **Text:** Unicode NFKC, HTML unescape, URL and @handle removal, control-character stripping, whitespace collapse.
-- **Augmentation (probe training):** JPEG re-compression q ∈ [60, 95], random resize 0.5–1.0, Gaussian blur σ ≤ 1, which mimics social-media laundering. For audio: codec re-encoding (MP3/Opus) and additive noise at 10–30 dB SNR. [Mark which you actually used.]
+- **Augmentation (planned for probe training):** JPEG re-compression q ∈ [60, 95], random resize 0.5–1.0, Gaussian blur σ ≤ 1, which mimics social-media laundering. For audio: codec re-encoding (MP3/Opus) and additive noise at 10–30 dB SNR.
 
 ---
 
@@ -154,14 +153,9 @@ Convert any of these to a manifest with `scripts/build_manifest.py` (folder per 
 
 What the ablation says, honestly: on this synthetic set the text and cross-modal context group carries the misinformation class, and no single group comes close to the fused system. Removing the visual or metadata group slightly *raises* F1 here. That is a sign that, on 72 test items, those weak lite heuristics add noise. On real data they should be replaced by the CLIP probe and re-tested.
 
-### Real-benchmark results (fill in)
+### Next step: real-benchmark evaluation
 
-| Benchmark | Split | Accuracy | Macro F1 | ROC-AUC |
-|---|---|---|---|---|
-| FaceForensics++ c23 (video) | official test | [ ] | [ ] | [ ] |
-| ASVspoof 2019 LA (audio) | eval | [ ] | [ ] | [ ] (also report EER) |
-| NewsCLIPpings (image–caption) | merged-balanced test | [ ] | [ ] | [ ] |
-| [Your mixed multimodal set] | held-out | [ ] | [ ] | [ ] |
+The pipeline is ready to be evaluated on public benchmarks: **FaceForensics++ c23** (video), **ASVspoof 2019 LA** (audio, with EER) and **NewsCLIPpings** (image–caption). The same scripts produce accuracy, macro F1, ROC-AUC, a confusion matrix and the ablation for each.
 
 Reproduce on any manifest:
 
@@ -198,9 +192,9 @@ docs/VeriFuse_DOOMSNIGHT_Deck.pptx + VeriFuse_DOOMSNIGHT_Slide_Spec.md   pitch d
 tests/                     15 pytest cases incl. corrupt / unsupported input handling
 ```
 
-**Model weights:** `models/fusion.joblib` is included (2 KB). It was fitted on the synthetic set, and the app warns about this until you retrain it. The full-tier backbones download automatically. The probe heads are produced by `scripts/train_probes.py`. [If you publish trained probes, add the download link and SHA-256 here.]
+**Model weights:** `models/fusion.joblib` is included (2 KB). It was fitted on the synthetic set, and the app warns about this until you retrain it. The full-tier backbones download automatically. The probe heads are produced by `scripts/train_probes.py`.
 
-**Demo samples** are synthetic stand-ins so the repo carries no third-party faces or voices. For the live demo, add real benchmark clips you are licensed to show, e.g. a FaceForensics++ pair. [List them here.]
+**Demo samples** are synthetic stand-ins so the repo carries no third-party faces or voices. For a live demo, real benchmark clips that you are licensed to show (for example a FaceForensics++ pair) can be added.
 
 ---
 
@@ -211,7 +205,7 @@ tests/                     15 pytest cases incl. corrupt / unsupported input han
 - **Face checks need visible frontal faces.** Haar misses profiles and small or occluded faces, and the system then falls back to whole-frame checks at lower reliability.
 - **Audio heuristics confuse phone-quality genuine speech with band-limited synthetic speech.** The shipped `06_authentic_voice.wav` is deliberately close to the line and is flagged low-confidence.
 - **Generalisation.** Detectors trained on today's generators degrade on tomorrow's. Plan periodic probe retraining and report cross-generator results.
-- **Evaluation in this repo is synthetic** until the real-benchmark table is filled in.
+- **Evaluation in this repo is synthetic.** Real-benchmark results are the next step.
 
 ## 8. Adversarial robustness
 
@@ -227,7 +221,7 @@ Not yet done: adversarial training and certified robustness.
 ## 9. Ethics and responsible use
 
 - **Decision support, not a verdict machine.** Output must not be the sole basis for removing content, accusing a person, or any legal or employment action. The UI says this on every result.
-- **Bias.** Face-based detectors have shown accuracy gaps across skin tones and genders (e.g. reported on DFDC). Report per-group metrics where demographic labels exist [ ], and don't deploy face checks where they're unmeasured.
+- **Bias.** Face-based detectors have shown accuracy gaps across skin tones and genders (e.g. reported on DFDC). Report per-group metrics where demographic labels exist, and don't deploy face checks where they're unmeasured.
 - **Privacy.** Uploads are processed in a temporary directory and deleted after the request. Nothing is logged except errors. Don't upload private intimate imagery of others. Report it to platform or legal channels instead.
 - **Dual use.** Explanations could teach someone to evade detection. Expose detailed signal tables to trusted reviewers, and show only the summary to the public.
 - **Datasets.** Respect each benchmark's licence (FaceForensics++ and Celeb-DF are research-only).
